@@ -22,6 +22,7 @@ import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.sdk.resources.Resource;
+import io.opentelemetry.semconv.ServiceAttributes;
 
 public class LogzioSender {
     private static final int MAX_SIZE_IN_BYTES = 3 * 1024 * 1024;  // 3 MB
@@ -117,7 +118,7 @@ public class LogzioSender {
                 jsonMessage.addProperty("span_id", spanContext.getSpanId());
                 Resource resource = Resource.getDefault();
                 Attributes attributes = resource.getAttributes();
-                String serviceName = attributes.get(io.opentelemetry.semconv.resource.attributes.ResourceAttributes.SERVICE_NAME);
+                String serviceName = attributes.get(ServiceAttributes.SERVICE_NAME);
                 jsonMessage.addProperty("service_name", serviceName);
             }
         }

@@ -65,7 +65,7 @@ jobs:
 
       - name: Run E2E tests
         if: env.LOGZIO_TOKEN != ''
-        run: mvn test -Dtest=LogzioE2ETest -pl logzio-sender --batch-mode --no-transfer-progress
+        run: mvn test -Dtest=LogzioE2ETest -pl logzio-sender -am -Dsurefire.failIfNoSpecifiedTests=false --batch-mode --no-transfer-progress
 
       - name: Skip E2E (no secrets)
         if: env.LOGZIO_TOKEN == ''
