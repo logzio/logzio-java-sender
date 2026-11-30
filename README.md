@@ -136,6 +136,8 @@ public class LogzioSenderExample {
 
 
 ## Release notes
+- 2.4.3
+    - `logzio-sender-test`: Windows support and removal of some deprecated API usages (#150).
 - 2.4.2
     - Security: upgrade OpenTelemetry to 1.68.0 (fixes CVE-2026-118259 / GHSA-ccrj-gw8r-854m).
     - Migrate from the deprecated `io.opentelemetry:opentelemetry-semconv` to `io.opentelemetry.semconv:opentelemetry-semconv`.
