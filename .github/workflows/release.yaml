@@ -20,6 +20,15 @@ jobs:
           server-password: MAVEN_PASSWORD
           gpg-private-key: ${{ secrets.GPG_KEY }}
           gpg-passphrase: GPG_PASSPHRASE
+      - name: Verify release tag matches pom version
+        run: |
+          POM_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout --batch-mode --no-transfer-progress)
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          echo "Release tag: ${GITHUB_REF_NAME}, pom version: ${POM_VERSION}"
+          if [[ "${TAG_VERSION}" != "${POM_VERSION}" ]]; then
+            echo "::error::Release tag '${GITHUB_REF_NAME}' does not match pom.xml version '${POM_VERSION}'. Bump the version in pom.xml (root and modules) before releasing."
+            exit 1
+          fi
       - name: Publish to the Maven Central Repository
         env:
           MAVEN_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
