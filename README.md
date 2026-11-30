@@ -136,6 +136,10 @@ public class LogzioSenderExample {
 
 
 ## Release notes
+- 2.4.1
+    - Security: upgrade OpenTelemetry to 1.68.0 (fixes CVE-2026-118259 / GHSA-ccrj-gw8r-854m).
+    - Migrate from the deprecated `io.opentelemetry:opentelemetry-semconv` to `io.opentelemetry.semconv:opentelemetry-semconv`.
+    - Upgrade dependencies (Guava, Gson, Jetty, build plugins) and the Maven wrapper (3.9.16).
 - 2.4.0
     - Update dependencies
 - 2.3.0
