@@ -4,6 +4,7 @@ import com.google.common.base.Splitter;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermission;
@@ -40,8 +41,7 @@ public class TestEnvironment {
                 +buildDirSubString+" in the following classpath: "+classPath));
 
         try {
-            boolean isPosixSupported = java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
-
+            boolean isPosixSupported = FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
             if (isPosixSupported) {
                 FileAttribute<Set<PosixFilePermission>> fileAttributes = PosixFilePermissions.asFileAttribute(EnumSet
                         .of(OWNER_READ, OWNER_WRITE, OWNER_EXECUTE,
