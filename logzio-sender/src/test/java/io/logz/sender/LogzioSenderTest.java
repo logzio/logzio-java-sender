@@ -8,6 +8,7 @@ import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 
@@ -113,11 +114,10 @@ public abstract class LogzioSenderTest {
      * @return A ready-to-use {@link OpenTelemetry} instance.
      */
     protected OpenTelemetry initOpenTelemetry() {
-        // Since OTel SDK 1.67, a tracer provider without span processors creates no-op spans
-        // (invalid span context), so register a no-op processor to get real, valid spans.
+        SpanProcessor defaultNoOpProcessor = SimpleSpanProcessor.create(SpanExporter.composite());
         SdkTracerProvider sdkTracerProvider =
                 SdkTracerProvider.builder()
-                        .addSpanProcessor(SimpleSpanProcessor.create(SpanExporter.composite()))
+                        .addSpanProcessor(defaultNoOpProcessor)
                         .build();
 
         OpenTelemetrySdk sdk =
