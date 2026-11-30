@@ -4,6 +4,7 @@ import com.google.common.base.Splitter;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermission;
@@ -40,11 +41,16 @@ public class TestEnvironment {
                 +buildDirSubString+" in the following classpath: "+classPath));
 
         try {
-            FileAttribute<Set<PosixFilePermission>> fileAttributes = PosixFilePermissions.asFileAttribute(EnumSet
-                    .of(OWNER_READ, OWNER_WRITE, OWNER_EXECUTE,
-                            GROUP_READ, GROUP_EXECUTE, GROUP_WRITE,
-                            OTHERS_EXECUTE, OTHERS_READ, OTHERS_WRITE));
-            return Files.createTempDirectory(buildDir.toPath(), "", fileAttributes).toFile();
+            boolean isPosixSupported = FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
+            if (isPosixSupported) {
+                FileAttribute<Set<PosixFilePermission>> fileAttributes = PosixFilePermissions.asFileAttribute(EnumSet
+                        .of(OWNER_READ, OWNER_WRITE, OWNER_EXECUTE,
+                                GROUP_READ, GROUP_EXECUTE, GROUP_WRITE,
+                                OTHERS_EXECUTE, OTHERS_READ, OTHERS_WRITE));
+                return Files.createTempDirectory(buildDir.toPath(), "", fileAttributes).toFile();
+            } else {
+                return Files.createTempDirectory(buildDir.toPath(), "").toFile();
+            }
         } catch (IOException e) {
             throw new RuntimeException("Failed creating temp directory in "+buildDir.getAbsolutePath(), e);
         }

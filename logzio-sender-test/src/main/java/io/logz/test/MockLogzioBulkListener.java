@@ -1,7 +1,6 @@
 package io.logz.test;
 
 import com.google.common.base.Splitter;
-import com.google.common.base.Throwables;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import jakarta.servlet.http.HttpServlet;
@@ -9,7 +8,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.eclipse.jetty.ee9.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee9.servlet.ServletHolder;
-import org.eclipse.jetty.io.RuntimeIOException;
 import org.eclipse.jetty.server.Server;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +17,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.net.BindException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -37,8 +36,8 @@ public class MockLogzioBulkListener implements Closeable {
     private final static Logger logger = LoggerFactory.getLogger(MockLogzioBulkListener.class);
     private static final String LISTENER_ADDRESS = "localhost";
 
-    private Server server;
-    private Queue<LogRequest> logRequests = new ConcurrentLinkedQueue<>();
+    private final Server server;
+    private final Queue<LogRequest> logRequests = new ConcurrentLinkedQueue<>();
     private final String host;
     private final int port;
     private int malformedLogs = 0;
@@ -58,9 +57,17 @@ public class MockLogzioBulkListener implements Closeable {
     }
 
     public MockLogzioBulkListener() throws IOException {
-        this.host = LISTENER_ADDRESS;
-        this.port = findFreePort();
-        server = new Server(new InetSocketAddress(host, port));
+        this(LISTENER_ADDRESS, findFreePort());
+    }
+
+    public MockLogzioBulkListener(String host, int port) {
+        this.host = host;
+        this.port = port;
+        this.server = createServer(host, port);
+        logger.info("Created a mock listener ("+this+")");
+    }
+
+    private Server createServer(String host, int port) {
         ServletContextHandler ctx = new ServletContextHandler();
         ctx.addServlet(new ServletHolder(new HttpServlet() {
             @Override
@@ -95,8 +102,9 @@ public class MockLogzioBulkListener implements Closeable {
                 }
             }
         }), "/*");
+        Server server = new Server(new InetSocketAddress(host, port));
         server.setHandler(ctx);
-        logger.info("Created a mock listener ("+this+")");
+        return server;
     }
 
     private Stream<String> getLogsStream(HttpServletRequest request) throws IOException {
@@ -111,7 +119,7 @@ public class MockLogzioBulkListener implements Closeable {
         }
     }
 
-    private int findFreePort() throws IOException {
+    private static int findFreePort() throws IOException {
          int attempts = 1;
          int port = -1;
          while (attempts <= 3) {
@@ -142,11 +150,11 @@ public class MockLogzioBulkListener implements Closeable {
             try {
                 Thread.sleep(1000);
             } catch (InterruptedException e) {
-                throw Throwables.propagate(e);
+                throw new RuntimeException(e);
             }
             attempts++;
             if (attempts > 10) {
-                throw new RuntimeIOException("Failed to start after multiple attempts");
+                throw new UncheckedIOException(new IOException("Failed to start after multiple attempts"));
             }
         }
         logger.info("Started listening on {}:{} ({})", host, port, this);
@@ -157,7 +165,7 @@ public class MockLogzioBulkListener implements Closeable {
         try {
             server.stop();
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to stop server", e);
         }
         int attempts = 1;
         while (server.isRunning()) {
@@ -165,11 +173,11 @@ public class MockLogzioBulkListener implements Closeable {
             try {
                 Thread.sleep(1000);
             } catch (InterruptedException e) {
-                throw Throwables.propagate(e);
+                throw new RuntimeException(e);
             }
             attempts++;
             if (attempts > 10) {
-                throw new RuntimeIOException("Failed to stop after multiple attempts");
+                throw new UncheckedIOException(new IOException("Failed to stop after multiple attempts"));
             }
         }
         logger.info("Stopped listening on {}:{} ({})", host, port, this);
@@ -212,7 +220,7 @@ public class MockLogzioBulkListener implements Closeable {
             }
 
             try {
-                jsonObject = new JsonParser().parse(logLine).getAsJsonObject();
+                jsonObject = JsonParser.parseString(logLine).getAsJsonObject();
             } catch (Exception e) {
                 throw new IllegalArgumentException("Not a valid json received in body of request. logLine = "
                     + logLine, e);
