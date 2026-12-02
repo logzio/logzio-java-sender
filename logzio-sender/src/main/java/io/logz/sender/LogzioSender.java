@@ -143,19 +143,19 @@ public class LogzioSender {
 
 
     public void drainQueueAndSend() {
+        if (!drainRunning.compareAndSet(false, true)) {
+            debug("Drain is running so we won't run another one in parallel");
+            return;
+        }
         try {
-            if (drainRunning.get()) {
-                debug("Drain is running so we won't run another one in parallel");
-                return;
-            } else {
-                drainRunning.set(true);
-            }
-
             drainQueue();
-
-        } catch (Exception e) {
-            // We cant throw anything out, or the task will stop, so just swallow all
-            reporter.error("Uncaught error from Logz.io sender", e);
+        } catch (Throwable t) {
+            // We can't let anything escape ScheduledExecutorService or future drains stop
+            try {
+                reporter.error("Uncaught error from Logz.io sender", t);
+            } catch (Throwable ignored) {
+                // Keep the scheduled drain task alive even if the reporter fails
+            }
         } finally {
             drainRunning.set(false);
         }
