@@ -229,12 +229,12 @@
             <dependency>
                 <groupId>io.opentelemetry</groupId>
                 <artifactId>opentelemetry-api</artifactId>
-                <version>1.68.0</version>
+                <version>1.69.1</version>
             </dependency>
             <dependency>
                 <groupId>io.opentelemetry</groupId>
                 <artifactId>opentelemetry-sdk</artifactId>
-                <version>1.68.0</version>
+                <version>1.69.1</version>
             </dependency>
             <dependency>
                 <groupId>io.opentelemetry.semconv</groupId>
